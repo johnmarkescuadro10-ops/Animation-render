@@ -15,8 +15,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unzip project archive
-        run: unzip -o "nuno_v1_project.zip"
+      - name: Unzip project archive and locate project folder
+        run: |
+          unzip -o "nuno_v1_project.zip"
+          PKG_DIR=$(dirname "$(find . -maxdepth 3 -name "package.json" | head -n 1)")
+          echo "PROJECT_DIR=$PKG_DIR" >> $GITHUB_ENV
+          echo "Found project in: $PKG_DIR"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -29,16 +33,16 @@ jobs:
           sudo apt-get install -y libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libgl1 libegl1
 
       - name: Install project packages
-        working-directory: code
-        run: npm ci
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: npm install
 
       - name: Render 3D Video
-        working-directory: code
+        working-directory: ${{ env.PROJECT_DIR }}
         run: npx remotion render src/index.ts ${{ github.event.inputs.composition }} out.mp4 --gl=swangle --timeout=180000 --concurrency=2
 
       - name: Upload rendered MP4
         uses: actions/upload-artifact@v4
         with:
           name: rendered-video
-          path: code/out.mp4
+          path: ${{ env.PROJECT_DIR }}/out.mp4
           
