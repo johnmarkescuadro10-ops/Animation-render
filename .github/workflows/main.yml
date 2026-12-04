@@ -3,8 +3,12 @@ name: Unzip and Render 3D Video
 on:
   workflow_dispatch:
     inputs:
+      video_story:
+        description: 'Story folder inside src/videos/ (e.g., 02_nuno)'
+        required: true
+        default: '02_nuno'
       composition:
-        description: 'Video ID (Video or Preview)'
+        description: 'Composition ID (Video or Preview)'
         required: true
         default: 'Video'
 
@@ -15,11 +19,32 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Inspect zip contents and Root.tsx
+      - name: Unzip project archive
+        run: unzip -o "nuno_v1_project.zip"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Linux Chrome dependencies
         run: |
-          unzip -o "nuno_v1_project.zip"
-          echo "=== FOLDERS & PACKAGE.JSON ==="
-          find . -maxdepth 4 -name "package.json"
-          echo "=== ROOT.TSX FILES ==="
-          find . -maxdepth 5 -name "Root.tsx" -exec echo "--- {} ---" \; -exec cat {} \;
+          sudo apt-get update
+          sudo apt-get install -y libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libgl1 libegl1
+
+      - name: Install project packages
+        working-directory: nuno_v1/code
+        run: npm ci
+
+      - name: Render 3D Nuno Video
+        working-directory: nuno_v1/code
+        env:
+          VIDEO: ${{ github.event.inputs.video_story }}
+        run: npx remotion render src/index.ts ${{ github.event.inputs.composition }} out.mp4 --gl=swangle --timeout=180000 --concurrency=2
+
+      - name: Upload rendered MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-nuno-video
+          path: nuno_v1/code/out.mp4
           
