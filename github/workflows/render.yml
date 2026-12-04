@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Unzip project archive
-        run: unzip -o "YOUR_NEW_FILE.zip"
+        run: unzip -o "nuno_v1_project.zip"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
